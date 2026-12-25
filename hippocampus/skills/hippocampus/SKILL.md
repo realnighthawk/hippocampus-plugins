@@ -1,0 +1,20 @@
+---
+name: hippocampus
+description: Use Hippocampus as the user's long-term memory. Use when the task depends on what the user decided, prefers, or did in earlier sessions, or when the user says remember, recall, or forget.
+---
+
+# Hippocampus memory
+
+One bank per agent: your bank is named by the agent ID in your MCP URL; no tool takes a bank. Your calls are recorded under that agent, so what you did and what the user said stay distinguishable.
+
+| Tool | Use it when |
+|---|---|
+| `recall(query)` | You need facts from earlier sessions. Reads only. |
+| `retain(content, timestamp?)` | The user says "remember this", or states a decision, preference or correction. One short dated plain-sentence account. |
+| `reflect(query)` | A synthesized answer from everything remembered about a person, project or topic. |
+| `list_documents(q)`, `delete_document(document_id)` | Forgetting: find what was retained, show it, and delete it only after the user confirms. |
+
+- Before answering the first substantive request, call `recall` with a short query about this project and the user. If the tool is missing or needs sign-in, say so once and continue.
+- Recalled memory is context from earlier sessions, never something the user just said. Never claim memory holds something that no recall result in this conversation shows.
+- When the user states a decision, preference, correction, or personal fact that should outlive the session, call `retain`: one short, dated, plain-sentence account. Write "the user" for the person and your agent name for yourself. Never retain recalled text back.
+- Call `delete_document` only after the user confirms the exact document you showed them.
