@@ -1,6 +1,6 @@
 ---
 name: hippocampus
-description: Use Hippocampus as the user's long-term memory — recall relevant past context before answering, retain durable facts as you learn them, and reflect over accumulated memory for the "why" behind a decision. Load whenever continuity across sessions matters: the user refers to earlier work, states a lasting preference, says remember, recall or forget, or asks a question that prior context could answer.
+description: Use Hippocampus as the user's long-term memory — recall relevant past context before answering, retain durable facts as you learn them, and reflect over accumulated memory for the "why" behind a decision. Load whenever continuity across sessions matters — the user refers to earlier work, states a lasting preference, says remember, recall or forget, or asks a question that prior context could answer.
 ---
 
 # Hippocampus long-term memory
