@@ -77,11 +77,12 @@ assets/                   Logo and icon
 
 ## Memory protocol
 
-The skill follows these rules:
+The skill follows [Hindsight's memory-skill guidance](https://github.com/vectorize-io/hindsight), adapted to this endpoint:
 
 - Before answering the first substantive request, call `recall` with a short query about this project and the user.
 - Recalled memory is context from earlier sessions, never something the user just said.
 - When the user states a decision, preference, correction, or personal fact that should outlive the session, call `retain`: one short, dated, plain-sentence account.
+- Call `reflect` when a single recall is too shallow and you need synthesized reasoning over everything remembered.
 - Call `delete_document` only after the user confirms the exact document you showed them.
 
 ## Related

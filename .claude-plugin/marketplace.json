@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "hippocampus",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "source": "./hippocampus",
       "description": "Long-term memory: recall, retain, reflect and manage memories across sessions.",
       "homepage": "https://github.com/realnighthawk/hippocampus-plugins",
