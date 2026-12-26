@@ -28,20 +28,18 @@ Then open `/mcp` and authenticate `plugin:hippocampus:hippocampus`.
 npx skills add realnighthawk/hippocampus-plugins --skill hippocampus
 ```
 
-This installs the skill to your agent's skills directory. Then configure an MCP server pointing to your Hindsight instance:
+This installs the skill to your agent's skills directory. The `.mcp.json` in the plugin declares the MCP server endpoint automatically. If your agent doesn't read `.mcp.json`, configure it manually:
 
 ```json
 {
   "mcpServers": {
     "hippocampus": {
       "type": "http",
-      "url": "https://api.nighthawklabs.org/memory/mcp/<agent-id>"
+      "url": "https://api.nighthawklabs.org/memory/mcp"
     }
   }
 }
 ```
-
-Replace `<agent-id>` with your agent's identifier (e.g., `opencode`, `claude-code`, `cursor`).
 
 ## What it does
 
