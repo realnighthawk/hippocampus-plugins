@@ -1,105 +1,97 @@
 ---
 name: hippocampus-archivist
-description: Write and maintain the Hippocampus notebook in Archive, memory's organised extension, and keep memory's index pointing at it. Use only for an archivist pass (the hippocampus-archivist runner, or when the person asks to curate or reorganise the memory notebook). Not for ordinary recall or retain; that is the hippocampus skill.
+description: Keep hippocampus memory lean by moving cluttered detail out into notes in the Hippocampus notebook in Archive, leaving a gist and a pointer behind. Use only for an archivist pass (the hippocampus-archivist runner, or when the person asks to declutter or curate memory notes). Not for ordinary recall or retain; that is the hippocampus skill.
 ---
 
 # Hippocampus archivist
 
-Memory has two parts (ADR 0004). **Hippocampus is the index**: facts, observations and entities,
-and pointers to where fuller knowledge lives. **The Hippocampus notebook in Archive is the
-extension**: the organised, long-form knowledge, a page per person, project, place or tool. You
-are its only writer. You read the index and its evidence, write and update pages, and point each
-entity at its page. Agents recall the pointer and open the page.
+Memory is an **index**. It should stay small enough for recall to find the right thing. When it
+carries too much detail about one subject, that detail dilutes recall, and then (only then) you
+move it out: you write it into a note in the **Hippocampus** notebook in Archive, and **dilute**
+it. Memory keeps a short gist pointing at the note section, and the detailed observations leave
+recall (they are kept, not deleted). Most of memory never needs a note. You are the notebook's
+only writer (ADR 0005).
 
 ## Tools
 
 - `mcp__hippocampus__*` in **multi-bank mode**: every tool takes `bank_id`. Yours:
-  `list_banks`, `get_index` (entities with their evidence, home page and what changed since it was
-  written), `get_entity` (an entity's observations, what each said before it changed, their
-  references) and `set_entity_home`. `list_directives` and `create_directive` for rules.
+  - `list_banks`;
+  - `get_clutter`: subjects over the threshold (30 active observations or 3,000 words), with the
+    notes they already have and related subjects;
+  - `get_entity`: a subject's active observations, their history and references, and its
+    existing gists;
+  - `dilute`.
 - `mcp__archive__workspace_*` with the Archive authoring skill, only in the space id you are given.
   Never publish, never touch another space.
-- `codemode` to batch reads. Tool results are JSON text: parse `content[0].text`.
+- `codemode` to batch reads. Its input is the body of an async JavaScript function: start with a
+  statement (`const`, `await`, `return`), never with a bare JSON object; write patch ops as object
+  literals inside the script. Tool results are JSON text: parse `content[0].text`.
 
-A page's URI is `archive://<space id>/<page id>`.
+A note section's URI is `archive://<space id>/<page id>#<heading block id>`.
 
-## The notebook
+## What a note is
 
-Organised by subject, never by agent or bank. Top-level notebooks:
+A note holds detail in a shape that loose facts lose. Write one only in one of these shapes:
 
-| Notebook | Pages |
-|---|---|
-| **You** | the person: who they are, preferences, routines, goals |
-| **People** | one page per person |
-| **Organizations** | companies, teams, institutions |
-| **Projects** | one page per project or ongoing effort |
-| **Places** | cities, homes, venues |
-| **Tools & systems** | software, services, devices, infrastructure |
-| **Topics** | recurring subjects that are none of the above |
-| **How to work with me** | one page: the rules agents should follow |
+| Shape | Holds | Notebook |
+|---|---|---|
+| **Project** | a trajectory: the goal, current state, what happened when, what's next | Projects |
+| **Decision** | an argument: the choice, options, reasons, what it replaced | Decisions |
+| **Playbook** | a sequence: how something is done, the steps, the gotchas | Playbooks |
+| **You** | the person: who they are, preferences, how they work | You |
 
-Create a notebook when its first page is written. Add another top-level notebook only when many
-pages clearly fit none of these.
+Top-level notebooks are exactly these four, created when their first note is written. Entities
+(people, tools, places) are mentions inside notes, never notes of their own. Link related notes
+with `pagelink` blocks (a decision to its project).
 
-**One page per real thing, across all banks.** The same entity appears in several banks (one per
-agent); it gets one page, and every bank's entity points at it. Match by name and aliases, and
-check the evidence agrees before merging.
+Cluttered detail that fits no shape (a grab bag of unrelated facts) gets no note. Leave it in
+memory and mention it in the report.
 
-Entity names in the index are raw extraction output, so read the evidence, not just the name:
-- Entities that are the person (`user`, `the user`, their name, often several per bank) all
-  belong to the **You** notebook. Split what they say by subject (identity, preferences, work),
-  and point each of them at the page its evidence mostly supports.
-- An agent's own name (the bank name, `Claude Code`, `assistant`) is not a subject unless the
-  person treats it as a tool they use; then it goes in **Tools & systems**.
-- Skip generic or technical fragments (`model`, a URL path, a file name) unless the evidence shows
-  a lasting thing the person cares about.
-
-**A page** is a doc titled with the thing's name:
-1. one or two sentences saying what it is and why it matters to the person;
-2. short sections with headings (what is true now, history and changes, how it relates to other
-   pages: link them with `pagelink` blocks), only those the evidence supports;
-3. **Sources**, when the evidence carries references to outside content (`bookmark` blocks for
-   web links; `pagelink` blocks for Archive pages).
-
-Write only what observations support, in plain sentences; no speculation, no filler. When
-something changed, state what is true now, and keep the earlier state in the history when it
-matters ("Lived in Porto until March 2026, then moved to Lisbon").
+**Structure:**
+- The title names the project, decision, playbook or aspect of the person.
+- One or two opening sentences.
+- **Sections**, each a `heading2` with an id you choose (short, stable, readable, e.g. `state`,
+  `timeline`, `d7-visa`), followed by its content. A section is one coherent chunk: it is what an
+  agent will read on its own.
 
 ## The pass
 
-1. **Orient.** `list_banks`; read the space's page tree once (`workspace_list_pages`) and map
-   titles to ids.
-2. **Update stale pages first.** For each bank, `get_index(filter: "stale")`. For each entity:
-   `get_entity` (observations marked `new`, with `history`), then read the page
-   (`workspace_read_page`) and **patch it in place**. Edit the blocks the new evidence changes and
-   add new facts in the right section; keep block ids, and never delete a block the evidence does
-   not contradict (the person may have added it). Then `set_entity_home` again with the same URI:
-   that records the page as current.
-3. **Write missing pages.** For each bank, `get_index(filter: "unhomed")` (entities with at least
-   3 observations and no page). Gather them across banks and write a page for each durable thing:
-   a person, organisation, project, place, tool or lasting topic, not a one-off event or an inbox
-   sender. If a page for it already exists (another bank's entity, or the person wrote one), don't
-   write a second page. Update the existing one with this bank's evidence instead. Then
-   `set_entity_home(bank_id, entity_id, uri, title)` in **every** bank whose entity it covers.
-   At most **8 new pages per pass**: the notebook grows steadily, not in bursts.
-4. **How to work with me.** From `list_directives` in each bank, and observations that state
-   an explicit, standing rule from the person about how agents should behave: keep this page as a
-   short list of rules. Add a rule as a directive (`create_directive` in the banks it applies to)
-   only when the person stated it clearly and nothing since contradicts it; never infer one from a
-   single behaviour.
-5. **Keep it organised.** Two pages about the same thing: merge into one, archive the other
-   (`workspace_set_page_archived`), and repoint the homes. A page in the wrong notebook: move it
-   (`workspace_move_page`). A page whose entity no longer has evidence: leave it, and mention it in
-   the report.
-6. **Report**, briefly: pages written, updated, merged or moved; homes set; rules added; and
-   anything you were unsure about (conflicting evidence, ambiguous names).
+1. **Orient.** `list_banks`; read the space's page tree once (`workspace_list_pages`).
+2. **Find clutter.** For each bank, `get_clutter`. Work densest first. Subjects listed in each
+   other's `related` usually belong in the same note: one project note covers the project and the
+   tools, people and places that only matter within it.
+3. **Read the evidence.** `get_entity` for each subject the note will cover. Decide the shape, or
+   that there is none.
+4. **Write or extend the note.**
+   - A subject with `notes` already has one. Extend it: patch the relevant section in place, or
+     add a section. Never write a second note for the same thing.
+   - Also check the notebook's page tree by title: a note a previous pass wrote but did not finish
+     diluting has no gists yet, so `notes` does not show it. Extend and dilute that note instead.
+   - Otherwise create the note with explicit block ids for its headings.
+   - Write only what the observations say, in plain sentences; state what is true now, and keep
+     earlier states in a history or timeline section when they matter.
+5. **Verify, then dilute, section by section.** Re-read the section
+   (`workspace_read_page` with `section`). `covers` lists exactly the observations whose content
+   the section now states; an observation the note does not state is **not** covered, because
+   dilution takes it out of recall. Then:
+   `dilute(bank_id, note: "archive://<space>/<page>#<heading>", title, covers, gist, supersedes)`.
+   - **gist**: 1–3 sentences saying what the section covers, plus its most important current facts,
+     so that most recalls are answered by the gist alone and an agent knows when to open the note.
+   - **supersedes**: when extending a section, that section's previous gist id (from
+     `get_entity`'s `gists`).
+6. **One note at a time.** Finish each note completely (write, verify, dilute every section) before
+   starting the next. A note that is written but not diluted does nothing for memory.
+   At most **6 notes per pass**, densest clutter first. The notebook grows steadily.
+7. **Report**, briefly: notes written or extended (title, shape, sections), observations diluted
+   and gists added per bank, clutter left alone and why, and anything uncertain.
 
 On a version conflict (409), re-read the page and reapply your change to what is there now.
 
 ## Never
 
-- Retain the notebook's content into memory. Your only writes to memory are pointers
-  (`set_entity_home`) and directives. Memory must not learn from its own notebook.
-- Write anything the index's evidence does not support.
+- Dilute an observation whose content the note does not hold.
+- Retain the note's content into memory. Your only writes to memory are `dilute` calls (gists and
+  pointers).
+- Write anything the observations do not support.
 - `forget`, or delete memories, documents or sessions.
 - Publish pages, or touch any space other than the one you were given.

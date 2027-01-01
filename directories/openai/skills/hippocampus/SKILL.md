@@ -33,15 +33,15 @@ and continue.
 
 ## References: memory points, you open
 
-Memory keeps the gist; fuller knowledge lives elsewhere, above all in the **Hippocampus** notebook
-in Archive, which the archivist writes and keeps organised (a page per person, project, place,
-tool). Recall returns **references** to it: each result lists the URIs that apply, and the
-response lists each once with its title and why (`home`: the page about an entity the memory
-mentions; `source`: what the memory was retained from).
+Memory is an index. Where it holds a lot of detail about something, that detail lives in a note in
+the **Hippocampus** notebook in Archive, and memory keeps a short gist. A recalled memory may carry
+`references: [uri]`: where its fuller detail lives (a note, or what it was retained from).
 
-- When the gist is not enough, open the reference with your own tools: `archive://<space id>/<page
-  id>` is `workspace_read_page(spaceId, pageId)` in Archive. If you cannot open it, answer from
-  the gist and say so.
+- Use the memory itself first. Open a reference only when the gist is not enough.
+- `archive://<space id>/<page id>#<heading id>` is one section of a note: read just that section
+  with `workspace_read_page(spaceId, pageId, select: "items", section: <heading id>)`; without a
+  `#`, read the page. Other URIs open with whatever tool fits (web, files).
+- If you cannot open it, answer from the gist and say so.
 - Never write to the Hippocampus notebook: only the archivist does.
 
 ## When to retain (write memory)

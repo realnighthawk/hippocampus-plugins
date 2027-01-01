@@ -1,22 +1,19 @@
 # Hippocampus archivist
 
-Memory has two parts (agent-brain ADR 0004):
+Memory is an **index** (agent-brain ADR 0004, 0005). When it carries so much detail about one
+subject that recall is diluted, the archivist moves that detail out:
 
-- **Hippocampus is the index**: facts, observations, entities, and pointers to where fuller
-  knowledge lives. Recall returns the pointers.
-- **The Hippocampus notebook in Archive is its extension**: the organised, long-form knowledge,
-  one page per person, project, place or tool, grouped by subject across all agents.
+1. it writes the detail into a note in the **Hippocampus** notebook in Archive, in a shape loose
+   facts lose (a project, a decision, a playbook, or notes about you);
+2. it **dilutes** it: memory keeps a short gist pointing at the note section, and the detailed
+   observations leave recall (kept, not deleted).
 
-The archivist is the notebook's only writer. Each pass it:
-
-1. updates pages whose entities changed since they were written;
-2. writes pages for entities with enough evidence and no page;
-3. points every bank's entity at its page (`set_entity_home`).
-
-Agents never write the notebook. They recall a pointer and open the page.
+Recall returns the gist with `references: [uri]`; an agent reads the note section by address only
+when the gist is not enough. Most of memory never needs a note. The archivist is the notebook's
+only writer.
 
 It works across all of a tenant's banks through the bare `/memory/mcp` route (multi-bank mode),
-where the curator tools (`get_index`, `get_entity`, `set_entity_home`) are listed.
+where the curator tools (`get_clutter`, `get_entity`, `dilute`) are listed.
 
 ## Run it (pi on a Mac)
 
