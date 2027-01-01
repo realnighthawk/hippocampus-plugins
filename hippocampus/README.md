@@ -30,6 +30,20 @@ Gives your agent persistent memory across sessions using Hindsight. The agent ca
 | `list_documents(q)` | Find what was retained. |
 | `delete_document(document_id)` | Delete after the user confirms. |
 
+## Sessions (Claude Code)
+
+The plugin records each Claude Code conversation as a session, with two hooks:
+
+- **When you submit a prompt**, the prompt is appended to the session.
+- **When Claude's turn ends**, the reply is appended and the turn is closed.
+
+Memory saves the conversation in batches (every 10 turns, and after 10 minutes of quiet) and
+learns from each batch's new turns only. A repeated hook stores nothing twice.
+
+The hooks call the plugin's own `hippocampus` MCP server, so they need no token of their own. They
+do nothing until that server is authenticated: run `/mcp` once and sign in. Tool calls and tool
+output are never sent, only what you and Claude said.
+
 ## Memory banks
 
 One bank per agent, named by the agent ID. Your calls are recorded under that agent, so what you did and what the user said stay distinguishable.

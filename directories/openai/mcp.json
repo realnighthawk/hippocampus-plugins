@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "hippocampus": {
+      "type": "streamable-http",
+      "url": "https://api.nighthawklabs.org/memory/mcp/chatgpt",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://clerk.nighthawklabs.org/oauth/authorize",
+            "tokenUrl": "https://clerk.nighthawklabs.org/oauth/token"
+          }
+        }
+      }
+    }
+  }
+}

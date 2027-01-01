@@ -1,0 +1,43 @@
+{
+  "description": "Record each Claude Code conversation in Hippocampus as a session: your prompt when you submit it, Claude's reply when the turn ends. Memory saves the conversation in batches and learns from each batch's new turns only. The hooks run over the plugin's own hippocampus MCP server, so they need no token; until that server is authenticated (/mcp) they do nothing. Tool calls and tool output are never sent.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:hippocampus:hippocampus",
+            "tool": "session_append",
+            "input": {
+              "session_id": "${session_id}",
+              "role": "user",
+              "prompt_id": "${prompt_id}",
+              "text": "${prompt}",
+              "harness": "claude-code"
+            },
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:hippocampus:hippocampus",
+            "tool": "session_append",
+            "input": {
+              "session_id": "${session_id}",
+              "role": "assistant",
+              "prompt_id": "${prompt_id}",
+              "text": "${last_assistant_message}",
+              "harness": "claude-code"
+            },
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
