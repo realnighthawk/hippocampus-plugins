@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "hippocampus-curator": {
+      "type": "http",
+      "url": "https://api.nighthawklabs.org/memory/mcp"
+    }
+  }
+}

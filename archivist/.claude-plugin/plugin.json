@@ -1,0 +1,18 @@
+{
+  "name": "archivist",
+  "version": "1.5.0",
+  "description": "The memory agent's curation: keeps hippocampus memory lean by moving cluttered detail into notes in Archive, leaving a gist and a pointer.",
+  "author": {
+    "name": "Nighthawk Labs"
+  },
+  "keywords": [
+    "memory",
+    "archivist",
+    "hippocampus",
+    "archive"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/realnighthawk/hippocampus-plugins",
+  "repository": "https://github.com/realnighthawk/hippocampus-plugins.git",
+  "privacyPolicyUrl": "https://mission-control.nighthawklabs.org/privacy"
+}

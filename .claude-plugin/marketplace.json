@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.ai/claude-code/marketplace.schema.json",
   "name": "hippocampus-plugins",
-  "description": "Long-term memory plugin for AI agents using Hindsight.",
+  "description": "Long-term memory for AI agents: the hippocampus plugin, and the archivist that curates it.",
   "owner": {
     "name": "Nighthawk Labs",
     "url": "https://github.com/realnighthawk/hippocampus-plugins"
@@ -9,9 +9,17 @@
   "plugins": [
     {
       "name": "hippocampus",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "source": "./hippocampus",
       "description": "Long-term memory: recall, retain, reflect and manage memories across sessions.",
+      "homepage": "https://github.com/realnighthawk/hippocampus-plugins",
+      "repository": "https://github.com/realnighthawk/hippocampus-plugins.git"
+    },
+    {
+      "name": "archivist",
+      "version": "1.5.0",
+      "source": "./archivist",
+      "description": "The memory agent's curation: moves cluttered detail out of memory into notes in Archive.",
       "homepage": "https://github.com/realnighthawk/hippocampus-plugins",
       "repository": "https://github.com/realnighthawk/hippocampus-plugins.git"
     }

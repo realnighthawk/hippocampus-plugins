@@ -18,7 +18,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/.." && pwd)"
-SKILL="$HERE/SKILL.md"
+SKILL="$HERE/skills/hippocampus-archivist/SKILL.md"
 WORK="${HIPPOCAMPUS_ARCHIVIST_HOME:-$HOME/.hippocampus/archivist}"
 URL="${HIPPOCAMPUS_MEMORY_URL:-https://api.nighthawklabs.org/memory/mcp}"
 LABEL="org.nighthawklabs.hippocampus-archivist"
