@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# hippocampus-archivist — one archivist pass over every memory bank (ADR 0002).
+#
+#   hippocampus-archivist            run a pass now (launchd runs it every 6 hours)
+#   hippocampus-archivist install    install the launchd job (every 6 hours)
+#   hippocampus-archivist uninstall  remove it
+#   hippocampus-archivist login      sign in to the multi-bank memory route (once)
+#
+# Runs pi headless in its own directory, whose .pi/mcp.json points the `hippocampus` server at
+# the bare /memory/mcp route (multi-bank mode), so ordinary pi sessions never see curator tools.
+#
+# Environment:
+#   HIPPOCAMPUS_ARCHIVE_SPACE   Archive space id of the Hippocampus space (required)
+#   HIPPOCAMPUS_MEMORY_URL      default https://api.nighthawklabs.org/memory/mcp
+#   HIPPOCAMPUS_ARCHIVIST_HOME  default ~/.hippocampus/archivist
+#   HIPPOCAMPUS_ARCHIVIST_MODEL optional pi --model pattern
+#   HIPPOCAMPUS_ARCHIVIST_BANKS optional comma-separated banks to curate (default: all)
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/.." && pwd)"
+SKILL="$HERE/SKILL.md"
+WORK="${HIPPOCAMPUS_ARCHIVIST_HOME:-$HOME/.hippocampus/archivist}"
+URL="${HIPPOCAMPUS_MEMORY_URL:-https://api.nighthawklabs.org/memory/mcp}"
+LABEL="org.nighthawklabs.hippocampus-archivist"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+PI="${PI_BIN:-$(command -v pi || echo "$HOME/.local/bin/pi")}"
+
+setup() {
+  mkdir -p "$WORK/.pi" "$WORK/logs" "$WORK/sessions"
+  # Project override: same server name as the user-level entry, bare (multi-bank) URL.
+  printf '{\n  "mcpServers": {\n    "hippocampus": { "url": "%s" }\n  }\n}\n' "$URL" > "$WORK/.pi/mcp.json"
+}
+
+case "${1:-now}" in
+  install)
+    : "${HIPPOCAMPUS_ARCHIVE_SPACE:?set HIPPOCAMPUS_ARCHIVE_SPACE to the Hippocampus space id}"
+    setup
+    mkdir -p "$(dirname "$PLIST")"
+    [ -f "$PLIST" ] && cp "$PLIST" "$PLIST.bak-$(date +%Y%m%d%H%M%S)"
+    cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key>
+  <array><string>$HERE/bin/hippocampus-archivist</string><string>now</string></array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <key>HIPPOCAMPUS_ARCHIVE_SPACE</key><string>$HIPPOCAMPUS_ARCHIVE_SPACE</string>
+    <key>HIPPOCAMPUS_MEMORY_URL</key><string>$URL</string>
+  </dict>
+  <key>StartInterval</key><integer>21600</integer>
+  <key>RunAtLoad</key><false/>
+  <key>StandardOutPath</key><string>$WORK/logs/launchd.log</string>
+  <key>StandardErrorPath</key><string>$WORK/logs/launchd.log</string>
+</dict>
+</plist>
+EOF
+    launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$PLIST"
+    echo "installed $LABEL (every 6 hours); logs in $WORK/logs"
+    exit 0 ;;
+  uninstall)
+    launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+    rm -f "$PLIST"
+    echo "removed $LABEL"
+    exit 0 ;;
+  login)
+    setup
+    cd "$WORK" && exec "$PI" --approve --no-session -p "/mcp login hippocampus" ;;
+  now) ;;
+  *) echo "usage: hippocampus-archivist [now|install|uninstall|login]" >&2; exit 2 ;;
+esac
+
+: "${HIPPOCAMPUS_ARCHIVE_SPACE:?set HIPPOCAMPUS_ARCHIVE_SPACE to the Hippocampus space id}"
+setup
+
+# One pass at a time (launchd and an on-demand run may overlap).
+LOCK="$WORK/.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +180 2>/dev/null)" ]; then
+    rm -rf "$LOCK" && mkdir "$LOCK"   # a pass that died hours ago
+  else
+    echo "hippocampus-archivist: a pass is already running" >&2; exit 0
+  fi
+fi
+trap 'rm -rf "$LOCK"' EXIT
+
+LOG="$WORK/logs/$(date +%Y%m%d-%H%M%S).log"
+BANKS="${HIPPOCAMPUS_ARCHIVIST_BANKS:-all banks from list_banks}"
+PROMPT="Run one hippocampus archivist pass, following the hippocampus-archivist skill exactly.
+Archive space id (the Hippocampus space): $HIPPOCAMPUS_ARCHIVE_SPACE
+Banks to curate: $BANKS
+Finish with the report the skill describes."
+
+# Only what curation needs: read (skill references), codemode, memory and Archive. Waypoint's
+# device tools (including a second copy of the Archive tools) are left out.
+args=(--approve --print --session-dir "$WORK/sessions" --skill "$SKILL" --tools "read,codemode" --exclude-tools 'mcp__waypoint__*')
+[ -n "${HIPPOCAMPUS_ARCHIVIST_MODEL:-}" ] && args+=(--model "$HIPPOCAMPUS_ARCHIVIST_MODEL")
+
+cd "$WORK"
+echo "== hippocampus-archivist $(date -u +%FT%TZ) banks=$BANKS" | tee "$LOG"
+"$PI" "${args[@]}" "$PROMPT" 2>&1 | tee -a "$LOG"
+status=${PIPESTATUS[0]}
+# Keep the last 60 logs and sessions (disk is tight).
+ls -1t "$WORK/logs"/2*.log 2>/dev/null | tail -n +61 | xargs rm -f 2>/dev/null || true
+ls -1t "$WORK/sessions" 2>/dev/null | tail -n +61 | sed "s#^#$WORK/sessions/#" | xargs rm -rf 2>/dev/null || true
+exit "$status"
