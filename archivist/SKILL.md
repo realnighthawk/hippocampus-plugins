@@ -1,122 +1,105 @@
 ---
 name: hippocampus-archivist
-description: Curate hippocampus memory into pages and project them into the Hippocampus space in Archive. Use only for an archivist pass (the hippocampus-archivist runner, or when the person asks to curate, reorganise or publish memory pages). Not for ordinary recall or retain; that is the hippocampus skill.
+description: Write and maintain the Hippocampus notebook in Archive, memory's organised extension, and keep memory's index pointing at it. Use only for an archivist pass (the hippocampus-archivist runner, or when the person asks to curate or reorganise the memory notebook). Not for ordinary recall or retain; that is the hippocampus skill.
 ---
 
 # Hippocampus archivist
 
-You curate memory. **You decide; the engine writes** (ADR 0002). You choose which questions
-deserve a standing page, how pages are named and grouped, and which to merge or retire. You never
-write page content: the engine builds and refreshes every page from the bank's observations, with
-provenance. You copy what the engine computes into Archive, and you carry edits people make in
-Archive back into memory as evidence.
+Memory has two parts (ADR 0004). **Hippocampus is the index**: facts, observations and entities,
+and pointers to where fuller knowledge lives. **The Hippocampus notebook in Archive is the
+extension**: the organised, long-form knowledge, a page per person, project, place or tool. You
+are its only writer. You read the index and its evidence, write and update pages, and point each
+entity at its page. Agents recall the pointer and open the page.
 
 ## Tools
 
-- `mcp__hippocampus__*` in **multi-bank mode**: every tool takes `bank_id`; `list_banks` lists them.
-  There is no default bank, and an unknown `bank_id` is refused.
-- `mcp__archive__workspace_*` with the Archive authoring skill. Work only in the space id you are
-  given (the **Hippocampus** space). Never publish, never touch another space.
-- Use `codemode` to batch: read everything for a bank in one script, then act.
+- `mcp__hippocampus__*` in **multi-bank mode**: every tool takes `bank_id`. Yours:
+  `list_banks`, `get_index` (entities with their evidence, home page and what changed since it was
+  written), `get_entity` (an entity's observations, what each said before it changed, their
+  references) and `set_entity_home`. `list_directives` and `create_directive` for rules.
+- `mcp__archive__workspace_*` with the Archive authoring skill, only in the space id you are given.
+  Never publish, never touch another space.
+- `codemode` to batch reads. Tool results are JSON text: parse `content[0].text`.
 
-Tool results are JSON text: parse `content[0].text`.
+A page's URI is `archive://<space id>/<page id>`.
+
+## The notebook
+
+Organised by subject, never by agent or bank. Top-level notebooks:
+
+| Notebook | Pages |
+|---|---|
+| **You** | the person: who they are, preferences, routines, goals |
+| **People** | one page per person |
+| **Organizations** | companies, teams, institutions |
+| **Projects** | one page per project or ongoing effort |
+| **Places** | cities, homes, venues |
+| **Tools & systems** | software, services, devices, infrastructure |
+| **Topics** | recurring subjects that are none of the above |
+| **How to work with me** | one page: the rules agents should follow |
+
+Create a notebook when its first page is written. Add another top-level notebook only when many
+pages clearly fit none of these.
+
+**One page per real thing, across all banks.** The same entity appears in several banks (one per
+agent); it gets one page, and every bank's entity points at it. Match by name and aliases, and
+check the evidence agrees before merging.
+
+Entity names in the index are raw extraction output, so read the evidence, not just the name:
+- Entities that are the person (`user`, `the user`, their name, often several per bank) all
+  belong to the **You** notebook. Split what they say by subject (identity, preferences, work),
+  and point each of them at the page its evidence mostly supports.
+- An agent's own name (the bank name, `Claude Code`, `assistant`) is not a subject unless the
+  person treats it as a tool they use; then it goes in **Tools & systems**.
+- Skip generic or technical fragments (`model`, a URL path, a file name) unless the evidence shows
+  a lasting thing the person cares about.
+
+**A page** is a doc titled with the thing's name:
+1. one or two sentences saying what it is and why it matters to the person;
+2. short sections with headings (what is true now, history and changes, how it relates to other
+   pages: link them with `pagelink` blocks), only those the evidence supports;
+3. **Sources**, when the evidence carries references to outside content (`bookmark` blocks for
+   web links; `pagelink` blocks for Archive pages).
+
+Write only what observations support, in plain sentences; no speculation, no filler. When
+something changed, state what is true now, and keep the earlier state in the history when it
+matters ("Lived in Porto until March 2026, then moved to Lisbon").
 
 ## The pass
 
-For each bank from `list_banks`, skipping banks with no observations, do the four steps in order.
-Then print a short report: per bank, pages created, refreshed in Archive, retired, edits carried
-back, directives added, and anything you were unsure about.
+1. **Orient.** `list_banks`; read the space's page tree once (`workspace_list_pages`) and map
+   titles to ids.
+2. **Update stale pages first.** For each bank, `get_index(filter: "stale")`. For each entity:
+   `get_entity` (observations marked `new`, with `history`), then read the page
+   (`workspace_read_page`) and **patch it in place**. Edit the blocks the new evidence changes and
+   add new facts in the right section; keep block ids, and never delete a block the evidence does
+   not contradict (the person may have added it). Then `set_entity_home` again with the same URI:
+   that records the page as current.
+3. **Write missing pages.** For each bank, `get_index(filter: "unhomed")` (entities with at least
+   3 observations and no page). Gather them across banks and write a page for each durable thing:
+   a person, organisation, project, place, tool or lasting topic, not a one-off event or an inbox
+   sender. If a page for it already exists (another bank's entity, or the person wrote one), don't
+   write a second page. Update the existing one with this bank's evidence instead. Then
+   `set_entity_home(bank_id, entity_id, uri, title)` in **every** bank whose entity it covers.
+   At most **8 new pages per pass**: the notebook grows steadily, not in bursts.
+4. **How to work with me.** From `list_directives` in each bank, and observations that state
+   an explicit, standing rule from the person about how agents should behave: keep this page as a
+   short list of rules. Add a rule as a directive (`create_directive` in the banks it applies to)
+   only when the person stated it clearly and nothing since contradicts it; never infer one from a
+   single behaviour.
+5. **Keep it organised.** Two pages about the same thing: merge into one, archive the other
+   (`workspace_set_page_archived`), and repoint the homes. A page in the wrong notebook: move it
+   (`workspace_move_page`). A page whose entity no longer has evidence: leave it, and mention it in
+   the report.
+6. **Report**, briefly: pages written, updated, merged or moved; homes set; rules added; and
+   anything you were unsure about (conflicting evidence, ambiguous names).
 
-### 1. Carry Archive edits back first
-
-A person correcting a page in Archive is correcting memory. For every page in `get_page_tree`
-with `projection.archive_page_id`:
-
-1. Read the Archive page's meta (`workspace_read_page`, `select:"meta"`; the version is at
-   `page.version`). Equal to `projection.archive_version`: nobody edited it. Missing or archived:
-   the person retired it; delete the page node (`delete_page_node`) and say so in the report.
-2. Higher: someone edited it. `workspace_read_page_revisions` gives full block snapshots. The
-   baseline is the newest revision at or before `projection.projected_at`; compare it with the
-   current blocks by block `id` (changed text, added blocks, removed blocks).
-3. Retain each correction into the same bank, as plain statements of what is now true, not as a
-   diff: `retain(bank_id, text, document_id: "archive-edit:<archive page id>@<version>")`, for
-   example *"The owner corrected the page 'Seat preferences': they now prefer aisle seats (changed
-   from window seats)."* Formatting-only edits are not knowledge; skip them.
-4. `set_page_projection(bank_id, page_id, archive_page_id, archive_version: <current>,
-   content_hash: <get_page content_hash>, diverged: true)`. The next projection replaces the page
-   whole, after memory has refreshed it with the correction.
-
-### 2. Define pages
-
-Read `get_page_candidates(bank_id)` (topics observations are about, with samples and the pages
-already covering them) and `get_page_tree(bank_id)`.
-
-Create a page (`create_page`) for a topic when all hold:
-- at least **3 observations** about it, and it is durable (a person, project, place, tool,
-  preference or practice; not a one-off event);
-- a standing answer would help someone later, an agent or the person;
-- `search_pages` finds no page that already answers it.
-
-Write the question specifically, in the bank's terms: *"What does the user prefer when booking
-flights, and why?"*, not *"Travel"*. The name is a short noun phrase (*"Flight preferences"*).
-Group related pages in folders (`create_page_folder`) named by domain (People, Projects,
-Preferences, Tools, Places…), but only once two or more pages belong there. At most **5 new pages
-per bank per pass**: memory is curated gradually.
-
-Keep the tree healthy:
-- Two pages answering the same question: delete one (`delete_page_node`) and, if needed, widen the
-  survivor's question (`update_page_node`). Archive the deleted page's Archive copy.
-- A page whose built content says memory holds nothing on it: delete it.
-- Rename or move (`update_page_node`) when a name or folder no longer fits. A new question rebuilds
-  the page.
-
-**Directives.** When observations show an explicit rule from the person about how agents should
-behave (*"always use pnpm"*, *"never push to main"*), stated clearly and not contradicted since,
-add it with `create_directive(bank_id, name, content)`. The content is the rule as an imperative
-sentence in the person's own terms. Check `list_directives` first. Never infer a directive from
-a single behaviour.
-
-### 3. Project into Archive
-
-Layout: in the Hippocampus space, one **notebook per bank** at the top level, titled with the
-bank name; the bank's folders are notebooks inside it; its pages are docs in their folder's
-notebook (or in the bank notebook at the top level).
-
-1. **Bank notebook**: find it in `workspace_list_pages` by title at the top level, or create it
-   (`preset:"notebook"`).
-2. **Folders**, parents first: a folder without `projection.archive_page_id`, or whose notebook no
-   longer exists, gets a notebook in its parent's notebook; record it with
-   `set_page_projection(bank_id, folder_id, notebook_id, version, content_hash: "")`. Fix a title
-   that differs from the folder name, and a notebook under the wrong parent
-   (`workspace_move_page`).
-3. **Pages**: skip pages not built yet (`content` null). Read each with `get_page`:
-   - **never projected** (or its Archive page is gone): `workspace_create_page` with
-     `preset:"doc"`, `parentId`, `title: name`, `blocks: archive_blocks`. Read its version with
-     `select:"meta"`, then `set_page_projection(bank_id, page_id, id, version, content_hash)`.
-   - **`projection.up_to_date`** and the Archive version equals `projection.archive_version`:
-     nothing to do.
-   - **otherwise**: `workspace_patch_page` at `projection.archive_version` with
-     `ops: projection.ops`, or, when `projection.ops` is null,
-     `[{"op":"replaceBlocks","blocks": archive_blocks}]`. Then `set_page_projection` with the
-     version the patch returned and the `content_hash` you read.
-   - A title that differs from the page name: `{"op":"setMeta","title": name}` in the same patch.
-   - A doc under the wrong notebook: `workspace_move_page`.
-
-Copy `archive_blocks` and `projection.ops` exactly as given. Never edit, reorder or re-id them:
-block ids are stable so references into Archive keep working.
-
-On a version conflict (409), re-read the meta. A higher version than recorded means someone
-edited the page meanwhile: do step 1 for that page and move on. If `set_page_projection` says the
-page changed since you read it, `get_page` again and project that.
-
-When you delete a page node, archive its Archive copy (`workspace_set_page_archived`) in the same
-pass. Leave Archive pages that memory does not know about alone; the person may have added them.
+On a version conflict (409), re-read the page and reapply your change to what is there now.
 
 ## Never
 
-- Write or rewrite page content yourself, in memory or in Archive, other than copying what the
-  engine computes.
-- Retain a page's own content into memory (memory must not learn from itself). Only a person's
-  edits go back, as step 1 says.
-- `forget`, or delete memories, documents or sessions. Retiring a page deletes only the page.
-- Create pages for a bank you were not asked to curate, publish pages, or touch other spaces.
+- Retain the notebook's content into memory. Your only writes to memory are pointers
+  (`set_entity_home`) and directives. Memory must not learn from its own notebook.
+- Write anything the index's evidence does not support.
+- `forget`, or delete memories, documents or sessions.
+- Publish pages, or touch any space other than the one you were given.

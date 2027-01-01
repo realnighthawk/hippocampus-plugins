@@ -10,7 +10,7 @@ This plugin connects the agent to **Hippocampus**, a long-term memory engine bac
 **bank**, so what you retain now is available to recall in future conversations.
 
 The `hippocampus` MCP server exposes `recall`, `retain`, `reflect`, `list_documents` and
-`delete_document`. Prefer these over guessing from scratch when the answer might live in past
+`delete_document`, among others. Prefer these over guessing from scratch when the answer might live in past
 context.
 
 ## When to recall (read memory)
@@ -31,6 +31,19 @@ than inventing continuity. Before answering the first substantive request, call 
 short query about this project and the user. If the tool is missing or needs sign-in, say so once
 and continue.
 
+## References: memory points, you open
+
+Memory keeps the gist; fuller knowledge lives elsewhere, above all in the **Hippocampus** notebook
+in Archive, which the archivist writes and keeps organised (a page per person, project, place,
+tool). Recall returns **references** to it: each result lists the URIs that apply, and the
+response lists each once with its title and why (`home`: the page about an entity the memory
+mentions; `source`: what the memory was retained from).
+
+- When the gist is not enough, open the reference with your own tools: `archive://<space id>/<page
+  id>` is `workspace_read_page(spaceId, pageId)` in Archive. If you cannot open it, answer from
+  the gist and say so.
+- Never write to the Hippocampus notebook: only the archivist does.
+
 ## When to retain (write memory)
 
 Call **`retain`** when you learn something **durable and reusable** — worth having in a future
@@ -42,10 +55,18 @@ session, not just this one:
 - the user says "remember this", or states a decision, preference or correction.
 
 ```
-retain(content: "The user deploys the API to us-east-1 via GitHub Actions on push to main.")
+retain(text: "The user deploys the API to us-east-1 via GitHub Actions on push to main.")
 ```
 
-Write one short, dated, plain-sentence account (pass `timestamp` when dating matters). Write
+Write one short, dated, plain-sentence account (pass `mention_time` when dating matters).
+When the knowledge lives somewhere else (a note, a doc, a page, a file), retain the gist and
+pass where it lives as `references`, rather than copying the content in:
+
+```
+retain(text: "The user's Lisbon move checklist covers visa, lease and shipping.",
+       references: [{uri: "archive://personal/<page>", title: "Lisbon move"}])
+```
+ Write
 "the user" for the person and your agent name for yourself. Do **not** retain transient chatter,
 secrets, or anything the user asked you to keep out of memory — retain the fact, not the whole
 transcript, and never retain recalled text back.

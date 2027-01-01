@@ -71,7 +71,7 @@ hippocampus/              The Claude Code plugin bundle
 │   └── SKILL.md
 └── README.md
 
-archivist/                The curation tier: curates memory into pages and projects them into Archive
+archivist/                The archivist: writes the Hippocampus notebook in Archive, memory's extension
 ├── SKILL.md              The hippocampus-archivist skill
 └── bin/hippocampus-archivist   Runner (pi headless; launchd every 6 hours)
 
@@ -80,8 +80,9 @@ directories/              Packages for the ChatGPT and Claude app directories
 assets/                   Logo and icon
 ```
 
-Agents use the `hippocampus` skill to remember. The archivist, a separate curator, turns what they
-remember into pages (see [archivist/README.md](archivist/README.md)).
+Agents use the `hippocampus` skill to remember. Memory is an index: it keeps the gist and points
+to where fuller knowledge lives. The archivist writes that knowledge into an organised notebook in
+Archive, and agents open it by reference (see [archivist/README.md](archivist/README.md)).
 
 ## Memory protocol
 
