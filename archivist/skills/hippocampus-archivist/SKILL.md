@@ -85,7 +85,8 @@ memory and mention it in the report.
    (`workspace_read_page` with `section`). `covers` lists exactly the observations whose content
    the section now states; an observation the note does not state is **not** covered, because
    dilution takes it out of recall. Then:
-   `dilute(bank_id, note: "archive://<space>/<page>#<heading>", title, covers, gist, supersedes)`.
+   `dilute(bank_id, note: "archive://<space>/<page>#<heading>", title, shape, covers, gist, supersedes)`.
+   Pass the page's shape (`project`, `decision`, `playbook`, or `you`) on every section call.
    - **gist**: 1–3 sentences saying what the section covers, plus its most important current facts,
      so that most recalls are answered by the gist alone and an agent knows when to open the note.
    - **supersedes**: when extending a section, that section's previous gist id (from
